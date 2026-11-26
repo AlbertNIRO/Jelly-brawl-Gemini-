@@ -1,4 +1,3 @@
-// main.js – Three.js Renderer, Kamera, Spielschleife & Bots
 import * as THREE from 'three';
 import { Physics } from './physics.js';
 import { Ragdoll } from './ragdoll.js';
@@ -32,10 +31,10 @@ class Game {
     this.players = [];
     this.localPlayer = null;
     this.previewRagdoll = null;
+    this.previewInited = false;
 
     this.setupLighting();
     this.setupEvents();
-    this.initPreview();
 
     window.addEventListener('resize', () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;
@@ -61,6 +60,12 @@ class Game {
   }
 
   setupEvents() {
+    ui.on('screen', name => {
+      if (name === 'costume' && !this.previewInited) {
+        this.initPreview();
+      }
+    });
+
     ui.on('preview', config => {
       if (this.previewRagdoll) {
         this.previewRagdoll.setColor(config.color);
@@ -84,7 +89,9 @@ class Game {
 
   initPreview() {
     const mount = ui.previewMount;
-    if (!mount) return;
+    if (!mount || mount.clientWidth === 0) return;
+    this.previewInited = true;
+
     const prevScene = new THREE.Scene();
     const prevCam = new THREE.PerspectiveCamera(45, mount.clientWidth / mount.clientHeight, 0.1, 50);
     prevCam.position.set(0, 1.5, 4);
@@ -104,6 +111,7 @@ class Game {
     mount.replaceChildren(prevRenderer.domElement);
 
     const animatePrev = () => {
+      if (ui.screen !== 'costume') return;
       requestAnimationFrame(animatePrev);
       prevPhysics.update(1/60);
       rag.update(1/60);
